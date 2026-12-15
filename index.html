@@ -810,8 +810,8 @@ document.addEventListener("keydown", e => {
 });
 
 // ===================== LIBRI (PDF) =====================
-const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const PDFJS = "lib/pdf.min.js";
+const PDFJS_WORKER = "lib/pdf.worker.min.js";
 
 let vista = "libro", pdfDoc = null, libro = -1, pagina = 1, totale = 0, zoom = 1, caricamento = 0;
 let stato = { libro: 0, pagine: {} };

@@ -316,6 +316,16 @@
   #schermo-intero { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; }
   #schermo-intero svg { width: 20px; height: 20px; }
   #schermo-intero[hidden] { display: none; }
+  #dl { border: 2px solid var(--bordo); border-radius: 14px; padding: 20px; color: var(--testo); width: min(92vw, 360px); }
+  #dl::backdrop { background: rgba(20, 40, 25, .45); }
+  #dl h3 { margin: 0 0 14px; }
+  .dl-riga { display: flex; gap: 14px; flex-wrap: wrap; font-weight: 600; }
+  .dl-riga label { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .dl-riga input { height: 40px; border-radius: 10px; border: 2px solid var(--bordo); font: inherit; text-align: center; }
+  #dl-info { min-height: 1.3em; margin: 12px 0; color: var(--testo-soft); font-size: .9rem; }
+  .dl-azioni { display: flex; justify-content: flex-end; gap: 10px; }
+  .btn-ok { font: inherit; font-weight: 800; padding: 8px 18px; border: 0; border-radius: 10px; background: var(--tema); color: var(--testo); cursor: pointer; }
+  .btn-ok:disabled { opacity: .5; cursor: default; }
 </style>
 </head>
 <body>
@@ -389,6 +399,7 @@
       <button id="zoom-meno" aria-label="Riduci">−</button>
       <button id="zoom-val" aria-label="Zoom 100%">100%</button>
       <button id="zoom-piu" aria-label="Ingrandisci">+</button>
+      <button id="pdf-scarica" aria-label="Scarica pagine in PDF" title="Scarica pagine in PDF" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
     </div>
     <div class="pdf-scroll" id="pdf-scroll"><div class="pdf-holder" id="pdf-holder"></div><div id="pdf-stato"></div></div>
     <div class="mini" id="mini" hidden>
@@ -400,6 +411,15 @@
   <aside id="libri" aria-label="Libri">
     <div class="menu-testa"><strong>Libri</strong><button id="chiudi-libri" aria-label="Chiudi menu">✕</button></div>
   </aside>
+  <dialog id="dl" aria-labelledby="dl-titolo">
+    <h3 id="dl-titolo">Scarica pagine in PDF</h3>
+    <div class="dl-riga">
+      <label>Da pagina <input type="number" id="dl-da" min="1"></label>
+      <label>a pagina <input type="number" id="dl-a" min="1"></label>
+    </div>
+    <p id="dl-info"></p>
+    <div class="dl-azioni"><button id="dl-annulla" class="btn-opz">Annulla</button><button id="dl-ok" class="btn-ok">Scarica</button></div>
+  </dialog>
 </div>
 
 <script>
@@ -415,8 +435,8 @@ const serie = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i
 const CARTELLA_LIBRI = "Books";
 const LIBRI = [
   { file: "Student's Book.pdf", nome: "Student's Book", sigla: "SB" },
-  { file: "Workbook.pdf", nome: "Workbook", sigla: "WB" },
   { file: "Teacher's Guide.pdf", nome: "Teacher's Guide", sigla: "TG" },
+  { file: "Workbook.pdf", nome: "Workbook", sigla: "WB" },
 ];
 const CARTELLA_MEDIA = "Media";
 const CATEGORIE = [
@@ -429,7 +449,7 @@ const NOMI_UNIT = {
   "Unit 02": "Your World",
   "Unit 03": "All About You",
   "Unit 04": "Family and Friends",
-  "Unit 05": "Things I Like!",
+  "Unit 05": "Thinks I Like!",
   "Unit 06": "Every Day",
   "Unit 07": "Favourite Things",
   "Unit 08": "Home Sweet Home",
@@ -442,52 +462,52 @@ const NOMI_UNIT = {
 };
 const CONTENUTI = {
   "Student's Book": {
-    "Unit 01": serie(1, 12),
+    "Unit 01": serie(1, 14),
     "Unit 02": serie(1, 15),
-    "Unit 03": serie(1, 12),
-    "Unit 04": serie(1, 20),
+    "Unit 03": serie(1, 11),
+    "Unit 04": serie(1, 17),
     "Unit 05": serie(1, 17),
     "Unit 06": serie(1, 16),
-    "Unit 07": serie(1, 11),
-    "Unit 08": serie(1, 13),
-    "Unit 09": serie(1, 20),
+    "Unit 07": serie(1, 10),
+    "Unit 08": serie(1, 12),
+    "Unit 09": serie(1, 18),
     "Unit 10": serie(1, 11),
     "Unit 11": serie(1, 11),
     "Unit 12": serie(1, 10),
     "Unit 13": serie(1, 12),
-    "Unit 14": serie(1, 12),
+    "Unit 14": serie(1, 9),
   },
   "Workbook": {
-    "Unit 01": serie(1, 9),
-    "Unit 02": serie(1, 8),
-    "Unit 03": serie(1, 3),
-    "Unit 04": serie(1, 8),
-    "Unit 05": serie(1, 8),
-    "Unit 06": serie(1, 7),
-    "Unit 07": serie(1, 7),
-    "Unit 08": serie(1, 7),
-    "Unit 09": serie(1, 6),
-    "Unit 10": serie(1, 5),
-    "Unit 11": serie(1, 8),
-    "Unit 12": serie(1, 8),
-    "Unit 13": serie(1, 4),
-    "Unit 14": serie(1, 6),
+    "Unit 01": ["01", "02", "03", "05", "08", "10", "11", "12"],
+    "Unit 02": ["02", "04", "06", "07", "08", "09", "13", "14", "17", "22"],
+    "Unit 03": ["02", "04", "05", "06", "08", "09", "10", "12", "13"],
+    "Unit 04": ["01", "02", "04", "05", "09", "10", "11", "12", "17"],
+    "Unit 05": ["05", "07", "08", "11", "15", "16"],
+    "Unit 06": ["01", "02", "03", "04", "06", "07", "10", "11", "12", "15", "16", "17"],
+    "Unit 07": ["03", "04", "07", "08", "09", "10", "11"],
+    "Unit 08": ["01", "02", "03", "05", "06", "07", "08", "11", "12"],
+    "Unit 09": ["01", "02", "04", "05", "06", "07", "08", "11", "15"],
+    "Unit 10": ["02", "04", "05", "06", "09", "10", "12", "14", "15"],
+    "Unit 11": ["01", "02", "03", "04", "5a", "5b", "06", "08", "12"],
+    "Unit 12": serie(2, 9),
+    "Unit 13": ["03", "04", "05", "06", "08", "09", "10"],
+    "Unit 14": ["01", "03", "04", "05", "08", "09", "10"],
   },
   "Videos": {
-    "Unit 01": ["Hello", "Opener"],
-    "Unit 02": ["About me", "Opener"],
-    "Unit 03": ["Opener", "Paula Harrid"],
-    "Unit 04": ["Ethans life", "Opener"],
-    "Unit 05": ["International Food", "Opener"],
-    "Unit 06": ["Opener", "Sarahs day"],
-    "Unit 07": ["I love to shop", "Opener"],
-    "Unit 08": ["A houseboat in Sausalito Mixed", "Opener"],
-    "Unit 09": ["Opener", "Steve Jobs"],
-    "Unit 10": ["Last Weekend", "Opener"],
-    "Unit 11": ["Living Craft", "Opener"],
-    "Unit 12": ["LA Food Trucks", "Opener"],
-    "Unit 13": ["Clothes", "Opener"],
-    "Unit 14": ["Next Holiday", "Opener"],
+    "Unit 01": serie(1, 1),
+    "Unit 02": serie(2, 2),
+    "Unit 03": serie(3, 3),
+    "Unit 04": serie(4, 4),
+    "Unit 05": serie(5, 5),
+    "Unit 06": serie(6, 6),
+    "Unit 07": serie(7, 7),
+    "Unit 08": serie(8, 8),
+    "Unit 09": serie(9, 9),
+    "Unit 10": serie(10, 10),
+    "Unit 11": serie(11, 11),
+    "Unit 12": serie(12, 12),
+    "Unit 13": serie(13, 13),
+    "Unit 14": serie(14, 14),
   },
 };
 // <<< FINE COSTANTI GENERATE
@@ -777,6 +797,7 @@ $("volume").addEventListener("input", e => audio.volume = e.target.value);
 // Scorciatoie da tastiera
 document.addEventListener("keydown", e => {
   if (["INPUT", "SELECT"].includes(e.target.tagName) && e.target.type !== "checkbox") return;
+  if ($("dl").open) return;
   if (vista === "libro") {   // nella vista libro le frecce girano pagina
     if (e.code === "ArrowLeft" || e.code === "PageUp") vaiA(pagina - 1);
     else if (e.code === "ArrowRight" || e.code === "PageDown") vaiA(pagina + 1);
@@ -894,6 +915,7 @@ function aggiornaBarra() {
   $("pg-prec").disabled = !totale || pagina <= 1;
   $("pg-succ").disabled = !totale || pagina >= totale;
   $("zoom-val").textContent = Math.round(zoom * 100) + "%";
+  $("pdf-scarica").disabled = !totale;
 }
 function vaiA(n) {
   if (!pdfDoc) return;
@@ -959,6 +981,51 @@ new ResizeObserver(() => {
   const w = $("pdf-scroll").clientWidth;
   if (Math.abs(w - largPrec) > 24) { largPrec = w; disegna(); }
 }).observe($("pdf-scroll"));
+
+// --- Scarica una pagina o un intervallo come nuovo PDF (con pdf-lib, caricato solo al bisogno) ---
+const PDFLIB = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+let pdfLibPromessa = null;
+function caricaPdfLib() {
+  if (window.PDFLib) return Promise.resolve();
+  return pdfLibPromessa || (pdfLibPromessa = new Promise((ok, ko) => {
+    const sc = document.createElement("script");
+    sc.src = PDFLIB; sc.onload = ok;
+    sc.onerror = () => { pdfLibPromessa = null; ko(new Error("pdf-lib non raggiungibile")); };
+    document.head.appendChild(sc);
+  }));
+}
+$("pdf-scarica").addEventListener("click", () => {
+  $("dl-da").value = $("dl-a").value = pagina;
+  $("dl-da").max = $("dl-a").max = totale;
+  $("dl-info").textContent = `Il libro ha ${totale} pagine. Per una sola pagina lascia i due numeri uguali.`;
+  $("dl").showModal();
+});
+$("dl-annulla").addEventListener("click", () => $("dl").close());
+["dl-da", "dl-a"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("dl-ok").click(); }));
+$("dl-ok").addEventListener("click", async () => {
+  const doc = pdfDoc, nome = LIBRI[libro].nome, tot = totale;
+  const limita = n => Math.min(Math.max(1, n), tot);
+  let da = limita(parseInt($("dl-da").value, 10) || pagina);
+  let a = limita(parseInt($("dl-a").value, 10) || da);
+  if (da > a) [da, a] = [a, da];
+  const info = $("dl-info"), ok = $("dl-ok");
+  ok.disabled = true; info.textContent = "Preparazione del PDF…";
+  try {
+    await caricaPdfLib();
+    const origine = await PDFLib.PDFDocument.load(await doc.getData(), { ignoreEncryption: true });
+    const nuovo = await PDFLib.PDFDocument.create();
+    (await nuovo.copyPages(origine, Array.from({ length: a - da + 1 }, (_, i) => da - 1 + i))).forEach(p => nuovo.addPage(p));
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([await nuovo.save()], { type: "application/pdf" }));
+    link.download = `${nome} - ${da === a ? "pag " + da : "pag " + da + "-" + a}.pdf`;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    $("dl").close();
+  } catch (e) {
+    info.textContent = "Impossibile creare il PDF (serve la connessione per caricare pdf-lib).";
+  }
+  ok.disabled = false;
+});
 
 iconaPlay(false);
 // Schermata iniziale: l'ultimo libro aperto (di default lo Student's Book) alla pagina in cui era rimasto

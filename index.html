@@ -983,7 +983,7 @@ new ResizeObserver(() => {
 }).observe($("pdf-scroll"));
 
 // --- Scarica una pagina o un intervallo come nuovo PDF (con pdf-lib, caricato solo al bisogno) ---
-const PDFLIB = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+const PDFLIB = "lib/pdf-lib.min.js";
 let pdfLibPromessa = null;
 function caricaPdfLib() {
   if (window.PDFLib) return Promise.resolve();

@@ -810,8 +810,8 @@ document.addEventListener("keydown", e => {
 });
 
 // ===================== LIBRI (PDF) =====================
-const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const PDFJS = "lib/pdf.min.js";
+const PDFJS_WORKER = "lib/pdf.worker.min.js";
 
 let vista = "libro", pdfDoc = null, libro = -1, pagina = 1, totale = 0, zoom = 1, caricamento = 0;
 let stato = { libro: 0, pagine: {} };
@@ -983,7 +983,7 @@ new ResizeObserver(() => {
 }).observe($("pdf-scroll"));
 
 // --- Scarica una pagina o un intervallo come nuovo PDF (con pdf-lib, caricato solo al bisogno) ---
-const PDFLIB = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+const PDFLIB = "lib/pdf-lib.min.js";
 let pdfLibPromessa = null;
 function caricaPdfLib() {
   if (window.PDFLib) return Promise.resolve();
@@ -1006,6 +1006,23 @@ $("pdf-scarica").addEventListener("click", () => {
 });
 $("dl-annulla").addEventListener("click", () => $("dl").close());
 ["dl-da", "dl-a"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("dl-ok").click(); }));
+// Alternativa per i PDF protetti: ogni pagina viene disegnata da pdf.js e inserita come immagine (testo non selezionabile)
+async function pagineComeImmagini(doc, da, a, info) {
+  const nuovo = await PDFLib.PDFDocument.create();
+  for (let n = da; n <= a; n++) {
+    info.textContent = `PDF protetto: salvo le pagine come immagini (${n - da + 1} di ${a - da + 1})…`;
+    const pag = await doc.getPage(n), v1 = pag.getViewport({ scale: 1 }), v = pag.getViewport({ scale: 2 });
+    const c = document.createElement("canvas");
+    c.width = Math.floor(v.width); c.height = Math.floor(v.height);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    await pag.render({ canvasContext: ctx, viewport: v }).promise;
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.9));
+    const img = await nuovo.embedJpg(await blob.arrayBuffer());
+    nuovo.addPage([v1.width, v1.height]).drawImage(img, { x: 0, y: 0, width: v1.width, height: v1.height });
+  }
+  return nuovo;
+}
 $("dl-ok").addEventListener("click", async () => {
   const doc = pdfDoc, nome = LIBRI[libro].nome, tot = totale;
   const limita = n => Math.min(Math.max(1, n), tot);
@@ -1016,9 +1033,18 @@ $("dl-ok").addEventListener("click", async () => {
   ok.disabled = true; info.textContent = "Preparazione del PDF…";
   try {
     await caricaPdfLib();
-    const origine = await PDFLib.PDFDocument.load(await doc.getData(), { ignoreEncryption: true });
-    const nuovo = await PDFLib.PDFDocument.create();
-    (await nuovo.copyPages(origine, Array.from({ length: a - da + 1 }, (_, i) => da - 1 + i))).forEach(p => nuovo.addPage(p));
+    const dati = await doc.getData();
+    // pdf-lib non sa leggere i PDF protetti: se il file è cifrato, o la copia fallisce, uso le immagini delle pagine
+    const cifrato = /\/Encrypt\b/.test(new TextDecoder("latin1").decode(dati.subarray(0, 4096)) + new TextDecoder("latin1").decode(dati.subarray(-4096)));
+    let nuovo = null;
+    if (!cifrato) {
+      try {
+        const origine = await PDFLib.PDFDocument.load(dati, { ignoreEncryption: true });
+        nuovo = await PDFLib.PDFDocument.create();
+        (await nuovo.copyPages(origine, Array.from({ length: a - da + 1 }, (_, i) => da - 1 + i))).forEach(p => nuovo.addPage(p));
+      } catch (err) { console.warn("Copia diretta non riuscita, uso le immagini delle pagine:", err); nuovo = null; }
+    }
+    if (!nuovo) nuovo = await pagineComeImmagini(doc, da, a, info);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([await nuovo.save()], { type: "application/pdf" }));
     link.download = `${nome} - ${da === a ? "pag " + da : "pag " + da + "-" + a}.pdf`;

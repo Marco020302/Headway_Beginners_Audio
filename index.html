@@ -810,8 +810,8 @@ document.addEventListener("keydown", e => {
 });
 
 // ===================== LIBRI (PDF) =====================
-const PDFJS = "lib/pdf.min.js";
-const PDFJS_WORKER = "lib/pdf.worker.min.js";
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 let vista = "libro", pdfDoc = null, libro = -1, pagina = 1, totale = 0, zoom = 1, caricamento = 0;
 let stato = { libro: 0, pagine: {} };
@@ -983,14 +983,18 @@ new ResizeObserver(() => {
 }).observe($("pdf-scroll"));
 
 // --- Scarica una pagina o un intervallo come nuovo PDF (con pdf-lib, caricato solo al bisogno) ---
-const PDFLIB = "lib/pdf-lib.min.js";
+const PDFLIB = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
 let pdfLibPromessa = null;
 function caricaPdfLib() {
   if (window.PDFLib) return Promise.resolve();
   return pdfLibPromessa || (pdfLibPromessa = new Promise((ok, ko) => {
     const sc = document.createElement("script");
-    sc.src = PDFLIB; sc.onload = ok;
-    sc.onerror = () => { pdfLibPromessa = null; ko(new Error("pdf-lib non raggiungibile")); };
+    sc.src = PDFLIB;
+    sc.onload = () => {
+      if (window.PDFLib) ok();
+      else { pdfLibPromessa = null; ko(new Error("il file " + PDFLIB + " è stato letto ma non contiene pdf-lib (forse è una pagina HTML salvata al posto del file .js)")); }
+    };
+    sc.onerror = () => { pdfLibPromessa = null; ko(new Error("impossibile caricare " + PDFLIB + ": controlla il percorso e il nome del file")); };
     document.head.appendChild(sc);
   }));
 }
@@ -1022,7 +1026,8 @@ $("dl-ok").addEventListener("click", async () => {
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     $("dl").close();
   } catch (e) {
-    info.textContent = "Impossibile creare il PDF (serve la connessione per caricare pdf-lib).";
+    console.error(e);
+    info.textContent = "Impossibile creare il PDF: " + (e && e.message ? e.message : e);
   }
   ok.disabled = false;
 });
